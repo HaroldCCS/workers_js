@@ -13,11 +13,9 @@
     </style>
   </head>
   <body>
-    <h1>Posiciones de carros (tiempo real)</h1>
-    <div class="note">Cada worker incrementa Y en +10 cada 1s y recibe posiciones del mundo.</div>
-    <ul id="cars"></ul>
-    <hr>
-    <ul id="traffic-lights"></ul>
+    <h1>Simulación de cruce con workers</h1>
+    <div class="note">Mapa y objetos renderizados en canvas. Tamaño definido en MAP_CONFIG.</div>
+    <canvas id="map" style="border:1px solid #ccc; display:block; max-width:100%; height:auto;"></canvas>
     <script src="config.js"></script>
     <script src="main.js"></script>
   </body>

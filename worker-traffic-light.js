@@ -6,7 +6,7 @@ let trafficLight = {
   status: null // green, yellow, red
 };
 
-const TRAFFIC_TIMEOUT = 12
+const TRAFFIC_TIMEOUT = 3
 
 let tickHandle = null;
 

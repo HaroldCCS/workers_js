@@ -21,20 +21,25 @@ function startTicking() {
 }
 
 function move() {
-  //console.log({CAR_CONFIG})
   if (trafficLightStatus === TRAFFIC_CONFIG.STATUS.RED) {
     car.status = CAR_CONFIG.STATUS.STOPPED;
   } else {
     car.status = CAR_CONFIG.STATUS.MOVING;
-    car.y += car.speed;
+    car[car.direction === CAR_CONFIG.DIRECTION.HORIZONTAL ? 'x' : 'y'] += car.speed;
   }
-  postMessage({ type: CAR_CONFIG.MESSAGE_SEND.UPDATE_POSITION, data: car });
+
+  //Validar si el carro ha salido del mapa
+  if (car.x > MAP_CONFIG.WIDTH || car.y > MAP_CONFIG.HEIGHT) {
+    selfDelete();
+  } else {
+    postMessage({ type: CAR_CONFIG.MESSAGE_SEND.UPDATE_POSITION, data: car });
+  }
 }
 
 function selfDelete() {
   clearInterval(tickHandle);
   tickHandle = null;
-  postMessage({ type: CAR_CONFIG.MESSAGE_SEND.DELETE, data: { id: car.id } });
+  postMessage({ type: CAR_CONFIG.MESSAGE_SEND.DELETE, data: car });
 }
 
 
