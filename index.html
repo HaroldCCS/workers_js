@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Workers - Carros</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 20px; }
+      h1 { font-size: 20px; margin-bottom: 8px; }
+      ul { padding-left: 16px; }
+      li { margin: 4px 0; }
+      .note { color: #555; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Posiciones de carros (tiempo real)</h1>
+    <div class="note">Cada worker incrementa Y en +10 cada 1s y recibe posiciones del mundo.</div>
+    <ul id="cars"></ul>
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+  </body>
+  </html>
+
+
