@@ -19,6 +19,7 @@ var TRAFFIC_CONFIG = {
 
 
 var CAR_CONFIG = {
+  NUM_CARS: 20,
   MESSAGE_SEND: {
     UPDATE_POSITION: 'update-position',
     DELETE: 'delete'

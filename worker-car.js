@@ -17,7 +17,7 @@ let carsPositions = [];
 
 function startTicking() {
   if (tickHandle !== null) return;
-  tickHandle = setInterval(() => move(), 50);
+  tickHandle = setInterval(() => move(), 0.1);
 }
 
 function move() {
@@ -27,7 +27,6 @@ function move() {
   const puedeAndarApesarDeEstarEnRojoDespues = MAP_CONFIG[currentDirection == "x" ? "WIDTH" : "HEIGHT"] * 40 / 100;
   const puedeAndarApesarDeEstarEnRojoAntes = MAP_CONFIG[currentDirection == "x" ? "WIDTH" : "HEIGHT"] * 35 / 100;
 
-  console.log(car[currentDirection], puedeAndarApesarDeEstarEnRojoDespues, puedeAndarApesarDeEstarEnRojoAntes);
   const puedeAndar =(car[currentDirection] > puedeAndarApesarDeEstarEnRojoDespues) || (car[currentDirection] < puedeAndarApesarDeEstarEnRojoAntes);
   if (trafficLightStatus === TRAFFIC_CONFIG.STATUS.RED && !puedeAndar) {
     car.status = CAR_CONFIG.STATUS.STOPPED;

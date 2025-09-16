@@ -1,6 +1,5 @@
 // Main thread: spawns N car workers, aggregates and displays positions.
 
-const NUM_CARS = 10;
 const workers = [];
 const carStates = new Map();
 const trafficLightStates = new Map();
@@ -72,7 +71,7 @@ function carUpdatePosition(msg) {
 }
 
 function carDelete(msg) {
-  const { id, direction } = msg.data;
+  const { id, direction, x, y } = msg.data;
 
   carStates.delete(id);
   const idx = workers.findIndex(w => w.id == id);
@@ -81,7 +80,7 @@ function carDelete(msg) {
     workers.splice(idx, 1);
   }
 
-  prepareNewCar(id, direction)
+  prepareNewCar(id, direction, null, direction == CAR_CONFIG.DIRECTION.HORIZONTAL ? y : x)
 }
 
 //-------------------------------- Renderizado de objetos --------------------------------
@@ -237,10 +236,18 @@ async function setup() {
   pushElementToWorkers(createTrafficLight(TRAFFIC_CONFIG.TYPE.VERTICAL, TRAFFIC_CONFIG.STATUS.RED))
 
   //Creando carros
-  for (let i = 0; i < NUM_CARS; i++) {
+  let lastUp = true;
+  let lastRight = true;
+  for (let i = 0; i < CAR_CONFIG.NUM_CARS; i++) {
 
     const direction = (i % 2 == 0 ? CAR_CONFIG.DIRECTION.HORIZONTAL : CAR_CONFIG.DIRECTION.VERTICAL)
-    prepareNewCar(i, direction)
+    prepareNewCar(i, direction, direction == CAR_CONFIG.DIRECTION.HORIZONTAL ? (lastUp ? "up" : "down") : (lastRight ? "right" : "left"))
+
+    if (direction == CAR_CONFIG.DIRECTION.HORIZONTAL) {
+      lastUp = !lastUp;
+    } else {
+      lastRight = !lastRight;
+    }
 
     //Esperando 1s entre cada carro
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -251,12 +258,12 @@ function pushElementToWorkers(element) {
   workers.push(element);
 }
 
-function prepareNewCar(i, direction) {
+function prepareNewCar(i, direction, position, lastPosition = 0 /* up, down, left, right */) {
   let x = 0, y = 0;
   if (direction === CAR_CONFIG.DIRECTION.HORIZONTAL) {
-    y = Math.floor(canvas.height / 2);
+    y = lastPosition ? lastPosition : Math.floor(canvas.height / 2) - (position == "up" ? -25 : position == "down" ? 25 : 0);
   } else {
-    x = Math.floor(canvas.width / 2);
+    x = lastPosition ? lastPosition : Math.floor(canvas.width / 2) - (position == "left" ? -25 : position == "right" ? 25 : 0);
   }
   
   pushElementToWorkers(createCar(i, x, y, direction))
