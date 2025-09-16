@@ -243,7 +243,7 @@ async function setup() {
     prepareNewCar(i, direction)
 
     //Esperando 1s entre cada carro
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise(resolve => setTimeout(resolve, 1000));
   }
 }
 

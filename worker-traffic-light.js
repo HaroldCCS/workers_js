@@ -6,7 +6,7 @@ let trafficLight = {
   status: null // green, yellow, red
 };
 
-const TRAFFIC_TIMEOUT = 3
+const TRAFFIC_TIMEOUT = 5
 
 let tickHandle = null;
 
@@ -26,7 +26,7 @@ function changeLightCiclic(status) {
   //Un segundo antes de cambiar de estado, poner amarillo
   setTimeout(() => {
     changeLight(TRAFFIC_CONFIG.STATUS.YELLOW)
-  }, (TRAFFIC_TIMEOUT - 1) * 1000);
+  }, (TRAFFIC_TIMEOUT - 0.5) * 1000);
 
   setTimeout(() => {
     changeLight(status)
