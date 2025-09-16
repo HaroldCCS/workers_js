@@ -1,5 +1,5 @@
-// Simple trafficLight worker: keeps track of its own (x, y),
-// increments y by 10 every 1000 ms, and receives world updates.
+// Simple trafficLight worker
+importScripts('config.js');
 
 let trafficLight = {
   id: null, //vertical , horizontal
@@ -8,6 +8,7 @@ let trafficLight = {
 
 const TRAFFIC_TIMEOUT = 12
 
+let tickHandle = null;
 
 function startTicking() {
   if (tickHandle !== null) return;
@@ -51,8 +52,8 @@ const eventInit = (msg) => {
   trafficLight.id = d.id;
   trafficLight.status = d.status;
 
-  // Send initial position immediately
-  postMessage({ type: UPDATE_LIGHT, data: trafficLight });
+  // Send initial state immediately
+  postMessage({ type: TRAFFIC_CONFIG.MESSAGE_SEND.UPDATE_LIGHT, data: trafficLight });
   startTicking();
   return;
 }

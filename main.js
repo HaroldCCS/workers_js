@@ -47,7 +47,7 @@ function createCar(id, x, y, direction) {
 }
 
 function broadcastWorld(idElementChanged) {
-  const cars = Array.from(carStates.entries()).map(([id, pos]) => ({ id, x: pos.x, y: pos.y }));
+  const cars = Array.from(carStates.entries()).map(([id, pos]) => ({ id, ...pos }));
   const trafficLights = Array.from(trafficLightStates.entries()).map(([id, status]) => ({ id, status }));
 
   for (const w of workers) {
@@ -58,17 +58,15 @@ function broadcastWorld(idElementChanged) {
 //-------------------------------- Eventos recibidos del traffic light --------------------------------
 
 function trafficLightUpdateLight(msg) {
-  const { id, status } = msg.data;
-  trafficLightStates.set(id, status);
-  broadcastWorld(id);
+  trafficLightStates.set(msg.data.id, msg.data.status);
+  broadcastWorld(msg.data.id);
 }
 
 //-------------------------------- Eventos recibidos del car --------------------------------
 
 function carUpdatePosition(msg) {
-  const { id, x, y } = msg.data;
-  carStates.set(id, { x, y });
-  broadcastWorld(id);
+  carStates.set( msg.data.id, msg.data);
+  broadcastWorld(msg.data.id);
 }
 
 function carDelete(msg) {
@@ -87,12 +85,26 @@ function renderWorld() {
   list.innerHTML = '';
 
   renderCars(list);
+
+  const listTrafficLights = document.getElementById('traffic-lights');
+  if (!listTrafficLights) return;
+  listTrafficLights.innerHTML = '';
+  renderTrafficLights(listTrafficLights);
 }
 
 function renderCars(list) {
   for (const [id, pos] of Array.from(carStates.entries())) {
     const li = document.createElement('li');
-    li.textContent = `Car ${id}: x=${pos.x}, y=${pos.y}`;
+    console.log({pos})
+    li.textContent = `Car ${id}: x=${pos.x}, y=${pos.y} status=${pos.status}`;
+    list.appendChild(li);
+  }
+}
+
+function renderTrafficLights(list) {
+  for (const [id, status] of Array.from(trafficLightStates.entries())) {
+    const li = document.createElement('li');
+    li.textContent = `Traffic Light ${id}: status=${status}`;
     list.appendChild(li);
   }
 }

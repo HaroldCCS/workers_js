@@ -1,11 +1,12 @@
 // Simple car worker: keeps track of its own (x, y),
 // increments y by 10 every 1000 ms, and receives world updates.
+importScripts('config.js');
 
 let car = {
   id: null,
   x: 0,
   y: 0,
-  speed: 10,
+  speed: Math.floor(Math.random() * 6) + 5,
   status: CAR_CONFIG.STATUS.MOVING, // stopped, moving, crashed
   direction: null // horizontal, vertical
 };
@@ -16,10 +17,11 @@ let carsPositions = [];
 
 function startTicking() {
   if (tickHandle !== null) return;
-  tickHandle = setInterval(() => move(), 1000);
+  tickHandle = setInterval(() => move(), 50);
 }
 
 function move() {
+  //console.log({CAR_CONFIG})
   if (trafficLightStatus === TRAFFIC_CONFIG.STATUS.RED) {
     car.status = CAR_CONFIG.STATUS.STOPPED;
   } else {
@@ -50,7 +52,7 @@ onmessage = (event) => {
       eventUpdateWorldInfo(msg);
       break;
     default:
-      alert(`Unknown message type: ${type}`);
+      console.warn(`Unknown message type: ${type}`);
       break;
   }
 };
@@ -63,7 +65,7 @@ const eventInit = (msg) => {
   car.direction = d.direction || null;
 
   if (!d.direction) {
-    alert('Direction is required in car');
+    console.warn('Direction is required in car');
     throw new Error('Direction is required in car');
   }
 
