@@ -3,6 +3,7 @@
 const workers = [];
 const carStates = new Map();
 const trafficLightStates = new Map();
+const personStates = new Map();
 let renderer = null;
 
 function createTrafficLight(id, status) {
@@ -48,12 +49,36 @@ function createCar(id, x, y, direction) {
   return car;
 }
 
+function createPerson(id, x, y, direction) {
+  const person = new Worker('worker-person.js');
+  person.id = id;
+  person.onmessage = (event) => {
+    const msg = event.data || {};
+
+    switch (msg.type) {
+      case PERSON_CONFIG.MESSAGE_SEND.UPDATE_POSITION:
+        personUpdatePosition(msg);
+        break;
+      case PERSON_CONFIG.MESSAGE_SEND.DELETE:
+        personDelete(msg);
+        break;
+      default:
+        alert(`Unknown message type: ${msg.type}`);
+        break;
+    }
+    renderWorld();
+  };
+  person.postMessage({ type: PERSON_CONFIG.MESSAGE_RECEIVE.INIT, data: { id, x, y, direction } });
+  return person;
+}
+
+
 function broadcastWorld(idElementChanged) {
   const cars = Array.from(carStates.entries()).map(([id, pos]) => ({ id, ...pos }));
   const trafficLights = Array.from(trafficLightStates.entries()).map(([id, status]) => ({ id, status }));
 
   for (const w of workers) {
-    w.postMessage({ type: CAR_CONFIG.MESSAGE_RECEIVE.UPDATE_WORLD_INFO, data: { idElementChanged, cars, trafficLights } });
+    w.postMessage({ type: CAR_CONFIG.MESSAGE_RECEIVE.UPDATE_WORLD_INFO, data: { idElementChanged, cars, trafficLights, personStates } });
   }
 }
 
@@ -65,6 +90,11 @@ function trafficLightUpdateLight(msg) {
 }
 
 //-------------------------------- Eventos recibidos del car --------------------------------
+
+function personUpdatePosition(msg) {
+  personStates.set( msg.data.id, msg.data);
+  broadcastWorld(msg.data.id);
+}
 
 function carUpdatePosition(msg) {
   carStates.set( msg.data.id, msg.data);
@@ -84,11 +114,24 @@ function carDelete(msg) {
   prepareNewCar(id, direction, null, direction == CAR_CONFIG.DIRECTION.HORIZONTAL ? y : x)
 }
 
+function personDelete(msg) {
+  const { id, direction } = msg.data;
+
+  personStates.delete(id);
+  const idx = workers.findIndex(w => w.id == id);
+  if (idx !== -1) {
+    try { workers[idx].terminate(); } catch (e) {}
+    workers.splice(idx, 1);
+  }
+
+  prepareNewPerson(id, direction)
+}
+
 //-------------------------------- Renderizado (delegado a RenderModule) --------------------------------
 let canvas = null;
 
 function initRendering() {
-  renderer = RenderModule.initRenderer({ carStates, trafficLightStates });
+  renderer = RenderModule.initRenderer({ carStates, trafficLightStates, personStates });
   renderer.setupCanvas();
   canvas = renderer.getCanvas();
 }
@@ -111,27 +154,44 @@ async function setup() {
   pushElementToWorkers(createTrafficLight(TRAFFIC_CONFIG.TYPE.VERTICAL, TRAFFIC_CONFIG.STATUS.RED))
 
   //Creando carros
-  let lastUp = true;
-  let lastRight = true;
-  for (let i = 0; i < CAR_CONFIG.NUM_CARS; i++) {
+  await Promise.all([
+    (async () => {
+      let lastUp = true;
+      let lastRight = true;
 
-    const direction = (i % 2 == 0 ? CAR_CONFIG.DIRECTION.HORIZONTAL : CAR_CONFIG.DIRECTION.VERTICAL)
-    prepareNewCar(i, direction, direction == CAR_CONFIG.DIRECTION.HORIZONTAL ? (lastUp ? "up" : "down") : (lastRight ? "right" : "left"))
+      for (let i = 0; i < CAR_CONFIG.NUM_CARS; i++) {
 
-    if (direction == CAR_CONFIG.DIRECTION.HORIZONTAL) {
-      lastUp = !lastUp;
-    } else {
-      lastRight = !lastRight;
-    }
+        const direction = (i % 2 == 0 ? CAR_CONFIG.DIRECTION.HORIZONTAL : CAR_CONFIG.DIRECTION.VERTICAL)
+        prepareNewCar(i, direction, direction == CAR_CONFIG.DIRECTION.HORIZONTAL ? (lastUp ? "up" : "down") : (lastRight ? "right" : "left"))
+    
+        if (direction == CAR_CONFIG.DIRECTION.HORIZONTAL) {
+          lastUp = !lastUp;
+        } else {
+          lastRight = !lastRight;
+        }
+    
+        //Esperando 1s entre cada carro
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    })(),
+    (async () => {
+      console.log("Creando personas")
+      for (let i = 50; i < PERSON_CONFIG.NUM_PEOPLE + 50; i++) {
 
-    //Esperando 1s entre cada carro
-    await new Promise(resolve => setTimeout(resolve, 1000));
-  }
+        const direction = (i % 2 == 0 ? PERSON_CONFIG.DIRECTION.HORIZONTAL : PERSON_CONFIG.DIRECTION.VERTICAL)
+        prepareNewPerson(i, direction)
+
+        //Esperando 1s entre cada persona
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    })(),
+  ])
 }
 
 function pushElementToWorkers(element) {
   workers.push(element);
 }
+
 
 function prepareNewCar(i, direction, position, lastPosition = 0 /* up, down, left, right */) {
   let x = 0, y = 0;
@@ -143,6 +203,17 @@ function prepareNewCar(i, direction, position, lastPosition = 0 /* up, down, lef
   
   pushElementToWorkers(createCar(i, x, y, direction))
 }
+
+function prepareNewPerson(i, direction) {
+  let x = 0, y = 0;
+  if (direction === PERSON_CONFIG.DIRECTION.HORIZONTAL) {
+    y = Math.floor(canvas.height * 40 / 100) 
+  } else {
+    x = Math.floor(canvas.width * 40 / 100)
+  }
+  pushElementToWorkers(createPerson(i, x, y, direction))
+}
+
 
 
 window.addEventListener('DOMContentLoaded', setup);

@@ -6,7 +6,7 @@ let car = {
   id: null,
   x: 0,
   y: 0,
-  speed: Math.floor(Math.random() * 6) + 5,
+  speed: Math.floor(Math.random() * 6) + 1,
   status: CAR_CONFIG.STATUS.MOVING, // stopped, moving, crashed
   direction: null, // horizontal, vertical
 };
@@ -14,10 +14,11 @@ let car = {
 let tickHandle = null;
 let trafficLightStatus = null; //green, yellow, red
 let carsPositions = [];
+let peoplePositions = [];
 
 function startTicking() {
   if (tickHandle !== null) return;
-  tickHandle = setInterval(() => move(), 0.1);
+  tickHandle = setInterval(() => move(), CAR_CONFIG.INTERVAL);
 }
 
 function move() {
@@ -32,7 +33,7 @@ function move() {
     car.status = CAR_CONFIG.STATUS.STOPPED;
   } else {
     //DETECTOR DE ANTI-COLICIONES
-    const currentCarsPositions = carsPositions.filter((c) => c.id !== car.id);
+    const currentCarsPositions = [...peoplePositions, ...carsPositions].filter((c) => c.id !== car.id);
 
     const otherDirection = currentDirection === "x" ? "y" : "x";
 
@@ -128,13 +129,24 @@ const eventUpdateWorldInfo = (msg) => {
   //Ignoramos la actualizacion de la misma instancia
   if (msg.data.idElementChanged === car.id) return;
 
-  const { cars, trafficLights } = msg.data;
-
   //Actualizamos el mundo
-  carsPositions = Array.isArray(cars) ? cars : [];
-  trafficLightStatus = trafficLights.find(
-    (trafficLight) => trafficLight.id === car.direction
-  )?.status;
+  listenCars(msg.data.cars);
+  listenTrafficLight(msg.data.trafficLights);
+  listenPerson(msg.data.personStates);
 
   return;
 };
+
+const listenCars = (cars) => {
+  carsPositions = Array.isArray(cars) ? cars : [];
+}
+
+const listenTrafficLight = (trafficLights) => {
+  trafficLightStatus = trafficLights.find(
+    (trafficLight) => trafficLight.id === car.direction
+  )?.status;
+}
+
+const listenPerson = (personStates) => {
+  peoplePositions = [...personStates]
+}

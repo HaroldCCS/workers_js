@@ -28,6 +28,7 @@
   let ctx = null;
   let carStatesRef = null;
   let trafficLightStatesRef = null;
+  let personStatesRef = null;
 
   function setupCanvas() {
     canvas = document.getElementById('map');
@@ -143,6 +144,45 @@
     }
   }
 
+  function personColorFor(status) {
+    switch (status) {
+      case PERSON_CONFIG.STATUS.MOVING: return '#2e7d32';
+      case PERSON_CONFIG.STATUS.STOPPED: return '#8d6e63';
+      case PERSON_CONFIG.STATUS.CRASHED: return '#ad1457';
+      default: return '#2e7d32';
+    }
+  }
+
+  function renderPeople() {
+    if (!personStatesRef) return;
+    for (const [id, pos] of Array.from(personStatesRef.entries())) {
+      if (!pos) continue;
+      const color = personColorFor(pos.status);
+      const headR = 4;
+      const bodyW = 6;
+      const bodyH = 12;
+
+      // shadow
+      ctx.save();
+      ctx.fillStyle = COLORS.shadow;
+      ctx.beginPath();
+      ctx.ellipse(Math.floor(pos.x) + 2, Math.floor(pos.y) + 6, 6, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // body
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(pos.x - bodyW / 2), Math.floor(pos.y - bodyH / 2), bodyW, bodyH);
+      // head
+      ctx.beginPath();
+      ctx.arc(Math.floor(pos.x), Math.floor(pos.y - bodyH / 2) - headR, headR, 0, Math.PI * 2);
+      ctx.fill();
+      // small highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(Math.floor(pos.x - bodyW / 2) + 1, Math.floor(pos.y - bodyH / 2) + 2, 2, bodyH - 4);
+      ctx.restore();
+    }
+  }
+
   function drawTrafficLight(x, y, status) {
     ctx.save();
     ctx.translate(Math.floor(x), Math.floor(y));
@@ -195,12 +235,14 @@
     drawBackground();
     drawRoads();
     renderCars();
+    renderPeople();
     renderTrafficLights();
   }
 
-  function initRenderer({ carStates, trafficLightStates }) {
+  function initRenderer({ carStates, trafficLightStates, personStates }) {
     carStatesRef = carStates;
     trafficLightStatesRef = trafficLightStates;
+    personStatesRef = personStates;
     return { setupCanvas, renderWorld, getCanvas: () => canvas, getCtx: () => ctx };
   }
 
